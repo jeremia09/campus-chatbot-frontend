@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Loader2, Users, MessagesSquare, ClipboardList, AlertCircle, Wrench, HelpCircle, Sparkles, RefreshCw, ThumbsUp, ThumbsDown, MessageCircleHeart } from "lucide-react";
+import { Loader2, Users, MessagesSquare, ClipboardList, AlertCircle, Wrench, HelpCircle, Sparkles, RefreshCw, ThumbsUp, ThumbsDown, MessageCircleHeart, Trophy, Clock, TrendingUp } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { API_BASE_URL, adminAuthHeaders } from "../utils/constants";
 import StatCard from "./StatCard";
@@ -127,6 +127,145 @@ export default function AdminOverviewTab({ token }) {
                     </ul>
                 </div>
             )}
+
+            {/* Most active students */}
+            {data.most_active_students?.length > 0 && (
+                <div className="mt-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+                    <p className="flex items-center gap-1.5 text-[13px] font-semibold text-black">
+                        <Trophy size={14} /> Most active students
+                    </p>
+                    <ul className="mt-3 space-y-1.5">
+                        {data.most_active_students.map((s, i) => {
+                            const initials = s.name
+                                .split(" ")
+                                .map((w) => w[0])
+                                .join("")
+                                .slice(0, 2)
+                                .toUpperCase();
+                            return (
+                                <li key={s.student_id} className="flex items-center justify-between text-[12.5px]">
+                                    <span className="flex items-center gap-2 text-neutral-700">
+                                        <span className="w-4 text-neutral-400">{i + 1}.</span>
+                                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black text-[9.5px] font-semibold text-white">
+                                            {initials}
+                                        </span>
+                                        {s.name} <span className="text-neutral-400">({s.student_id})</span>
+                                    </span>
+                                    <span className="font-medium text-black">{s.message_count} msgs</span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            )}
+
+            {/* Peak usage times — by hour of day and day of week */}
+            {(data.usage_by_hour?.length > 0 || data.usage_by_weekday?.length > 0) && (
+                <div className="mt-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+                    <p className="flex items-center gap-1.5 text-[13px] font-semibold text-black">
+                        <Clock size={14} /> Peak usage times
+                    </p>
+
+                    {(() => {
+                        const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+                        const peakDay = data.usage_by_weekday?.length
+                            ? data.usage_by_weekday.reduce((a, b) => (b.count > a.count ? b : a))
+                            : null;
+                        const peakHour = data.usage_by_hour?.length
+                            ? data.usage_by_hour.reduce((a, b) => (b.count > a.count ? b : a))
+                            : null;
+                        if (!peakDay && !peakHour) return null;
+                        const hourLabel = (h) =>
+                            h === 0 ? "12am" : h < 12 ? `${h}am` : h === 12 ? "12pm" : `${h - 12}pm`;
+                        return (
+                            <p className="mt-1 text-[11.5px] text-neutral-500">
+                                {peakHour && <>Peak hour: <span className="font-medium text-black">{hourLabel(peakHour.hour)}</span></>}
+                                {peakHour && peakDay && " · "}
+                                {peakDay && <>Peak day: <span className="font-medium text-black">{days[peakDay.weekday]}</span></>}
+                            </p>
+                        );
+                    })()}
+
+                    {data.usage_by_weekday?.length > 0 && (() => {
+                        const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                        const max = Math.max(...data.usage_by_weekday.map((d) => d.count), 1);
+                        return (
+                            <div className="mt-3">
+                                <p className="text-[11px] text-neutral-400">By day of week</p>
+                                <div className="mt-1.5 space-y-1">
+                                    {data.usage_by_weekday.map((d) => (
+                                        <div key={d.weekday} className="flex items-center gap-2 text-[11.5px]">
+                                            <span className="w-8 text-neutral-500">{days[d.weekday]}</span>
+                                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-neutral-100">
+                                                <div
+                                                    className="h-full rounded-full bg-black"
+                                                    style={{ width: `${(d.count / max) * 100}%` }}
+                                                />
+                                            </div>
+                                            <span className="w-6 text-right text-neutral-500">{d.count}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    })()}
+
+                    {data.usage_by_hour?.length > 0 && (() => {
+                        const max = Math.max(...data.usage_by_hour.map((h) => h.count), 1);
+                        return (
+                            <div className="mt-4">
+                                <p className="text-[11px] text-neutral-400">By hour of day</p>
+                                <div className="mt-1.5 flex items-end gap-[2px] h-16">
+                                    {Array.from({ length: 24 }, (_, hour) => {
+                                        const match = data.usage_by_hour.find((h) => h.hour === hour);
+                                        const count = match?.count || 0;
+                                        return (
+                                            <div
+                                                key={hour}
+                                                title={`${hour}:00 — ${count} messages`}
+                                                className="flex-1 rounded-t bg-black/80"
+                                                style={{ height: `${Math.max((count / max) * 100, 3)}%` }}
+                                            />
+                                        );
+                                    })}
+                                </div>
+                                <div className="mt-1 flex justify-between text-[10px] text-neutral-400">
+                                    <span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>11pm</span>
+                                </div>
+                            </div>
+                        );
+                    })()}
+                </div>
+            )}
+
+            {/* Fallback rate trend — unresolved AI answers over the last 14 days */}
+            {data.fallback_trend?.length > 0 && (() => {
+                const max = Math.max(...data.fallback_trend.map((d) => d.count), 1);
+                return (
+                    <div className="mt-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+                        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-black">
+                            <TrendingUp size={14} /> Unresolved fallback trend (last 14 days)
+                        </p>
+                        <div className="mt-3 flex items-end gap-1 h-16">
+                            {data.fallback_trend.map((d) => {
+                                const ratio = d.count / max;
+                                const color = d.count === 0 ? "bg-neutral-200" : ratio > 0.66 ? "bg-red-500" : ratio > 0.33 ? "bg-amber-400" : "bg-green-400";
+                                return (
+                                    <div
+                                        key={d.day}
+                                        title={`${d.day} — ${d.count} fallback replies`}
+                                        className={`flex-1 rounded-t ${color}`}
+                                        style={{ height: `${Math.max(ratio * 100, 4)}%` }}
+                                    />
+                                );
+                            })}
+                        </div>
+                        <p className="mt-1.5 text-[10.5px] text-neutral-400">
+                            {data.fallback_trend[0]?.day} → {data.fallback_trend[data.fallback_trend.length - 1]?.day}
+                        </p>
+                    </div>
+                );
+            })()}
 
             {/* Feedback Summary — AI-generated from positive/negative rated replies */}
             <div className="mt-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5">
