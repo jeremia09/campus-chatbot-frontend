@@ -1,4 +1,4 @@
-# TAR UMT Campus AI Assistant — Frontend
+# University Chatbot AI Assistant — Frontend
 
 React + Vite + Tailwind frontend for an AI-powered campus assistant chatbot
 for TAR UMT (Tunku Abdul Rahman University of Management and Technology).
