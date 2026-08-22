@@ -1,7 +1,7 @@
 # University Chatbot AI Assistant — Frontend
 
 React + Vite + Tailwind frontend for an AI-powered campus assistant chatbot
-for TAR UMT (Tunku Abdul Rahman University of Management and Technology).
+for a univerrsity.
 Students can log in and chat with an agentic AI assistant backed by a Flask
 API; admins get a separate portal to oversee chats, students, the course
 catalog, and student feedback/sentiment.
